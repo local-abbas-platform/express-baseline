@@ -1,7 +1,7 @@
 import express from 'express';
 import { responseHeaders } from './middleware/headers.js';
 import { framing } from './middleware/framing.js';
-import { makeLimiter, peerAddress } from './middleware/rate-limit.js';
+import { makeLimiter, clientAddress } from './middleware/rate-limit.js';
 import { sendError, errorHandler } from './middleware/errors.js';
 import loginRouter from './routes/login.js';
 import meRouter from './routes/me.js';
@@ -37,13 +37,13 @@ export function createApp(release) {
 
   app.use(responseHeaders);
   app.use(framing);
-  // Liveness is exempt: every client shares one peer address behind the proxy,
-  // so a counted health check could be refused and the machine replaced.
+  // Liveness is exempt so a counted health check can never be refused and the
+  // machine replaced as a result.
   app.use(
     makeLimiter({
       max: 1200,
       windowMs: 60000,
-      keyFn: (req) => (req.path === '/healthz' ? null : peerAddress(req)),
+      keyFn: (req) => (req.path === '/healthz' ? null : clientAddress(req)),
     }),
   );
 
