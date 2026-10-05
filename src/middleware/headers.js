@@ -1,4 +1,4 @@
-const RESPONSE_HEADERS = Object.freeze({
+export const RESPONSE_HEADERS = Object.freeze({
   'Content-Security-Policy':
     "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; sandbox",
   'X-Content-Type-Options': 'nosniff',

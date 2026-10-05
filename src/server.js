@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import process from 'node:process';
 import { loadConfig } from './config.js';
 import { createApp } from './app.js';
-import { responseHeaderLines } from './middleware/headers.js';
+import { RESPONSE_HEADERS, responseHeaderLines } from './middleware/headers.js';
 import { seed } from './db.js';
 import { useKey } from './token.js';
 
@@ -68,6 +68,19 @@ server.on('clientError', (err, socket) => {
       'Connection: close\r\n\r\n' +
       body,
   );
+});
+
+// Without a listener node answers an unsupported Expect header itself, with no
+// body and none of the standard headers.
+server.on('checkExpectation', (req, res) => {
+  const body = '{"error":"expectation_failed"}';
+  res.writeHead(417, {
+    ...RESPONSE_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    Connection: 'close',
+  });
+  res.end(body);
 });
 
 server.on('error', (err) => {
