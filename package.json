@@ -1,0 +1,16 @@
+{
+  "name": "kg-express-baseline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Small orders API.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "5.2.1"
+  }
+}

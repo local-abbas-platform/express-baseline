@@ -1,0 +1,36 @@
+const CODE_BY_STATUS = new Map([
+  [400, 'bad_request'],
+  [401, 'unauthorized'],
+  [403, 'forbidden'],
+  [404, 'not_found'],
+  [405, 'method_not_allowed'],
+  [409, 'conflict'],
+  [413, 'payload_too_large'],
+  [415, 'unsupported_media_type'],
+  [429, 'too_many_requests'],
+]);
+
+// The only place an error body is written.
+export function sendError(res, status, code) {
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
+  res.status(status).json({ error: code });
+}
+
+// Registered last, so express's default handler is never reached.
+export function errorHandler(err, req, res, next) {
+  const raw = Number(err?.status ?? err?.statusCode ?? 0);
+  let status = 500;
+  let code = 'internal_error';
+
+  if (raw >= 400 && raw <= 499) {
+    status = CODE_BY_STATUS.has(raw) ? raw : 400;
+    code = CODE_BY_STATUS.get(status) ?? 'bad_request';
+  } else {
+    console.error(`request failed name=${err?.name ?? 'Error'} kind=${err?.type ?? err?.code ?? 'none'}`);
+  }
+
+  sendError(res, status, code);
+}
