@@ -19,9 +19,9 @@ export function requireJson(req, res, next) {
   next();
 }
 
-// Body keys must equal the allow-list exactly and every value must be a string.
-export function validateShape(allowedKeys, rules) {
-  const allowed = new Set(allowedKeys);
+// Body keys must equal the rule set exactly and every value must be a string.
+export function validateShape(rules) {
+  const allowed = new Set(Object.keys(rules));
   return function validate(req, res, next) {
     const body = req.body;
 

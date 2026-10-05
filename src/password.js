@@ -23,6 +23,7 @@ export async function checkSecret(plain, row) {
   const salt = present ? Buffer.from(row.pw_salt) : DUMMY_SALT;
   const target = present ? Buffer.from(row.pw_hash) : DUMMY_HASH;
   const derived = await derive(plain, salt, KEY_BYTES, SCRYPT_PARAMS);
-  const equal = derived.length === target.length && timingSafeEqual(derived, target);
+  const sized = derived.length === KEY_BYTES && target.length === KEY_BYTES;
+  const equal = sized && timingSafeEqual(derived, target);
   return present && equal;
 }

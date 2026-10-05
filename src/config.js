@@ -19,7 +19,7 @@ export function loadConfig() {
   const seeds = {};
   for (const name of SEED_VARS) {
     const value = env[name];
-    if (typeof value !== 'string' || value.length < 12 || value.length > 128) {
+    if (typeof value !== 'string' || value.length < 15 || value.length > 128) {
       problems.push(name);
     } else {
       seeds[name] = value;

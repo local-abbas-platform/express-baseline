@@ -23,3 +23,11 @@ export function responseHeaders(req, res, next) {
   }
   next();
 }
+
+// Renders the same set as raw header lines, for responses written directly to a
+// socket before express is involved.
+export function responseHeaderLines() {
+  return Object.entries(RESPONSE_HEADERS)
+    .map(([name, value]) => `${name}: ${value}\r\n`)
+    .join('');
+}

@@ -15,9 +15,9 @@ router.post(
   requireAdmin,
   requireJson,
   jsonParser,
-  validateShape(['username', 'password'], {
+  validateShape({
     username: (value) => USERNAME_PATTERN.test(value),
-    password: (value) => value.length >= 12 && value.length <= 128,
+    password: (value) => value.length >= 15 && value.length <= 128,
   }),
   async (req, res) => {
     const derived = await hashSecret(req.body.password);

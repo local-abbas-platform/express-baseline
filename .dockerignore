@@ -3,3 +3,7 @@
 node_modules
 *.md
 fly.toml
+.env
+.env.*
+*.env
+data

@@ -1,7 +1,14 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+
+// Regenerated on every start, so a token is only ever read by the same process
+// that issued it, and therefore by the same store it describes.
+const INCARNATION = randomBytes(16);
 
 const VERSION = 1;
-const HEADER_PATTERN = /^Bearer ([A-Za-z0-9_-]{66})$/;
+// A 49-byte envelope is 392 bits spread over 66 base64url characters, so the
+// final character's low four bits are always zero and only these four can end
+// it. Requiring one of them admits exactly one spelling per envelope.
+const HEADER_PATTERN = /^Bearer ([A-Za-z0-9_-]{65}[AQgw])$/;
 const CLAIM_BYTES = 17;
 const MAC_BYTES = 32;
 const ENVELOPE_BYTES = CLAIM_BYTES + MAC_BYTES;
@@ -10,7 +17,7 @@ export const TOKEN_TTL_SECONDS = 3600;
 let signingKey = null;
 
 export function useKey(key) {
-  signingKey = key;
+  signingKey = createHmac('sha256', key).update(INCARNATION).digest();
 }
 
 function mac(claims) {
@@ -31,12 +38,8 @@ export function verify(headerValue) {
   const matched = HEADER_PATTERN.exec(headerValue);
   if (matched === null) return null;
 
-  const supplied_text = matched[1];
-  const envelope = Buffer.from(supplied_text, 'base64url');
+  const envelope = Buffer.from(matched[1], 'base64url');
   if (envelope.length !== ENVELOPE_BYTES) return null;
-  // The final character carries four bits the envelope does not use, so more
-  // than one spelling decodes to the same bytes. Only the canonical one is read.
-  if (envelope.toString('base64url') !== supplied_text) return null;
   if (envelope[0] !== VERSION) return null;
 
   const claims = envelope.subarray(0, CLAIM_BYTES);
@@ -46,5 +49,8 @@ export function verify(headerValue) {
   const expiry = claims.readBigUInt64BE(9);
   if (expiry <= BigInt(Math.floor(Date.now() / 1000))) return null;
 
-  return Number(claims.readBigUInt64BE(1));
+  const subject = claims.readBigUInt64BE(1);
+  if (subject < 1n || subject > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+
+  return Number(subject);
 }

@@ -7,7 +7,9 @@ const CODE_BY_STATUS = new Map([
   [409, 'conflict'],
   [413, 'payload_too_large'],
   [415, 'unsupported_media_type'],
+  [408, 'request_timeout'],
   [429, 'too_many_requests'],
+  [431, 'request_header_fields_too_large'],
 ]);
 
 // The only place an error body is written.
@@ -15,6 +17,9 @@ export function sendError(res, status, code) {
   if (res.headersSent) {
     res.destroy();
     return;
+  }
+  if (status === 401) {
+    res.setHeader('WWW-Authenticate', 'Bearer');
   }
   res.status(status).json({ error: code });
 }

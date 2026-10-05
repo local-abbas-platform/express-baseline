@@ -37,7 +37,15 @@ export function createApp(release) {
 
   app.use(responseHeaders);
   app.use(framing);
-  app.use(makeLimiter({ max: 600, windowMs: 60000, keyFn: peerAddress }));
+  // Liveness is exempt: every client shares one peer address behind the proxy,
+  // so a counted health check could be refused and the machine replaced.
+  app.use(
+    makeLimiter({
+      max: 1200,
+      windowMs: 60000,
+      keyFn: (req) => (req.path === '/healthz' ? null : peerAddress(req)),
+    }),
+  );
 
   // Resolves the permitted methods before any router runs, so a router never
   // answers OPTIONS on its own.
