@@ -25,10 +25,16 @@ router.post(
   }),
   async (req, res) => {
     const subject = req.body.username;
+    // Keyed on the pair, so one caller's failures bound only that caller's
+    // attempts against that account. Keying on the account alone cannot do
+    // both: wherever the check sits, either a correct password is still
+    // answered after the allowance is spent, or a stranger's failures refuse
+    // the account holder.
+    const key = `${subject}\u0000${clientAddress(req)}`;
 
-    // Checked before the credential is read, so a subject over its allowance is
-    // refused without the supplied password being evaluated.
-    const retryAfter = failures.retryAfter(subject);
+    // A slot is taken before the credential is read, so the allowance bounds
+    // how many passwords are evaluated rather than how they are labelled.
+    const retryAfter = failures.reserve(key);
     if (retryAfter > 0) {
       res.setHeader('Retry-After', String(retryAfter));
       sendError(res, 429, 'too_many_requests');
@@ -37,13 +43,12 @@ router.post(
 
     const principal = await authenticate(subject, req.body.password);
     if (principal === null) {
-      failures.record(subject);
       res.setHeader('WWW-Authenticate', 'Bearer');
       sendError(res, 401, 'invalid_credentials');
       return;
     }
 
-    failures.clear(subject);
+    failures.refund(key);
     res.status(200).json({
       token: issue(principal.id),
       token_type: 'Bearer',

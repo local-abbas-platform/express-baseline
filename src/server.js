@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import { RESPONSE_HEADERS, responseHeaderLines } from './middleware/headers.js';
 import { seed } from './db.js';
 import { useKey } from './token.js';
+import { trustPeers } from './middleware/rate-limit.js';
 
 const config = loadConfig();
 if (config.problems.length > 0) {
@@ -13,6 +14,7 @@ if (config.problems.length > 0) {
 }
 
 useKey(config.sessionKey);
+trustPeers(config.trustedPeers);
 
 const server = createServer(
   {

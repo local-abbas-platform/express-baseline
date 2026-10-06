@@ -27,6 +27,7 @@ Error responses carry a single field, for example `{"error":"not_found"}`.
 | `KG_SEED_ALICE_PASSWORD` | Password for the seeded `alice` account. |
 | `KG_SEED_BOB_PASSWORD` | Password for the seeded `bob` account. |
 | `KG_SEED_CAROL_PASSWORD` | Password for the seeded `carol` account. |
+| `KG_TRUSTED_PROXY_PEERS` | Comma-separated peer addresses whose `Fly-Client-IP` header is read as the client address. Any other peer is treated as the client itself. Empty means no peer is read. |
 | `KG_REVISION` | Git revision reported to an admin principal on `/healthz`. |
 | `KG_BUILD` | Build label reported to an admin principal on `/healthz`. |
 

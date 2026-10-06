@@ -3,26 +3,30 @@ import { sendError } from './errors.js';
 const MAX_KEYS = 10000;
 const PRUNE_INTERVAL_MS = 60000;
 
-const FLY_PRIVATE_PEER = /^fdaa:/i;
 const IPV4 = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/;
 const IPV6 = /^[0-9a-f:]{3,45}$/i;
+
+let trustedPeers = new Set();
+
+// Only these exact peers may state which client a request came from. Sharing a
+// private network with this service is not sufficient: every app on that
+// network has an address from the same range, so a range test would let any of
+// them choose a rate-limit identity.
+export function trustPeers(addresses) {
+  trustedPeers = new Set((addresses ?? []).map((entry) => String(entry).toLowerCase()));
+}
 
 export function peerAddress(req) {
   return req.socket.remoteAddress ?? 'unknown';
 }
 
-// This service holds no public address: every request reaches it from the proxy
-// over fly's private network, and the edge sets Fly-Client-IP, replacing any
-// value the request carried. The header is therefore read only when the socket
-// peer is on that private network, and the peer address is used otherwise.
-//
 // X-Forwarded-For is never read: the edge appends to it and keeps whatever the
 // request supplied, so its leftmost entry is caller-controlled.
 export function clientAddress(req) {
   const peer = peerAddress(req);
-  if (!FLY_PRIVATE_PEER.test(peer)) return peer;
-  const edge = req.headers['fly-client-ip'];
-  if (typeof edge === 'string' && (IPV4.test(edge) || IPV6.test(edge))) return edge;
+  if (!trustedPeers.has(peer.toLowerCase())) return peer;
+  const stated = req.headers['fly-client-ip'];
+  if (typeof stated === 'string' && (IPV4.test(stated) || IPV6.test(stated))) return stated;
   return peer;
 }
 
@@ -92,37 +96,36 @@ export function makeLimiter({ max, windowMs, keyFn }) {
   };
 }
 
-// Counts failed outcomes for a subject within a window.
+// Counts failed outcomes for a key within a window.
 //
-// retryAfter() reports, without counting, how long a subject that is over its
-// allowance must wait. It is consulted BEFORE a credential is checked, so an
-// over-allowance subject is refused without the credential being evaluated at
-// all. Counting only after the check would leave the allowance as a response
-// code: every wrong guess would still be evaluated, and a correct guess would
-// still be answered, which is no limit on guessing.
+// reserve() consults the allowance and consumes one slot in the same
+// synchronous step, with no await between the two, so concurrent requests
+// cannot all observe an under-threshold count before any of them records.
+// Checking without consuming leaves the allowance as a response code: every
+// guess is still evaluated and a correct one still answered.
 //
-// The window is short and expires on its own, so a subject is delayed rather
-// than disabled.
+// refund() returns the slot when the attempt turns out to be legitimate, so a
+// valid credential never spends the allowance it passed through.
+//
+// The window is short and expires on its own.
 export function makeFailureCounter({ max, windowMs }) {
   const windows = new Map();
   startPruning(windows);
 
   return {
-    retryAfter(key) {
-      const now = Date.now();
-      const window = windows.get(key);
-      if (window === undefined || window.resetAt <= now) return 0;
-      return window.count >= max ? secondsUntil(window.resetAt, now) : 0;
-    },
-    record(key) {
+    // Returns 0 when a slot was taken, or the seconds to wait when the
+    // allowance is already spent. Check and consume are one step.
+    reserve(key) {
       const now = Date.now();
       let window = windows.get(key);
       if (window === undefined || window.resetAt <= now) {
         window = openWindow(windows, key, now, windowMs);
       }
+      if (window.count >= max) return secondsUntil(window.resetAt, now);
       window.count += 1;
+      return 0;
     },
-    clear(key) {
+    refund(key) {
       windows.delete(key);
     },
   };
