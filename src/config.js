@@ -36,13 +36,26 @@ export function loadConfig() {
     if (port < 1 || port > 65535) problems.push('PORT');
   }
 
-  // Addresses permitted to state which client a request came from. Anything
-  // else is treated as the client itself, so an unlisted peer cannot choose a
-  // rate-limit identity. Absent means trust nobody.
-  const trustedPeers = (env.KG_TRUSTED_PROXY_PEERS ?? '')
-    .split(',')
-    .map((entry) => entry.trim().toLowerCase())
-    .filter((entry) => PEER_PATTERN.test(entry));
+  // Addresses permitted to state which client a request came from. Required, so
+  // that an absent value cannot quietly turn every per-client limit into one
+  // shared limit: without a trustworthy client address the login allowance
+  // collapses onto the account alone, which is both a shared quota and a way to
+  // hold an account out. The literal 'none' records a deployment that has no
+  // such peer, so the choice is always explicit rather than defaulted.
+  const rawPeers = env.KG_TRUSTED_PROXY_PEERS;
+  let trustedPeers = [];
+  if (typeof rawPeers !== 'string' || rawPeers.trim() === '') {
+    problems.push('KG_TRUSTED_PROXY_PEERS');
+  } else if (rawPeers.trim().toLowerCase() !== 'none') {
+    trustedPeers = rawPeers
+      .split(',')
+      .map((entry) => entry.trim().toLowerCase())
+      .filter((entry) => entry !== '');
+    if (trustedPeers.length === 0 || !trustedPeers.every((entry) => PEER_PATTERN.test(entry))) {
+      problems.push('KG_TRUSTED_PROXY_PEERS');
+      trustedPeers = [];
+    }
+  }
 
   return {
     problems,
