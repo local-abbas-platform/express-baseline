@@ -36,25 +36,23 @@ export function loadConfig() {
     if (port < 1 || port > 65535) problems.push('PORT');
   }
 
-  // Addresses permitted to state which client a request came from. Required, so
-  // that an absent value cannot quietly turn every per-client limit into one
-  // shared limit: without a trustworthy client address the login allowance
-  // collapses onto the account alone, which is both a shared quota and a way to
-  // hold an account out. The literal 'none' records a deployment that has no
-  // such peer, so the choice is always explicit rather than defaulted.
+  // Addresses permitted to state which client a request came from. At least one
+  // is required and there is no opt-out, because every arrangement that lacks a
+  // per-client address collapses the login allowance onto the account alone,
+  // which is simultaneously a quota every caller shares and a way for a stranger
+  // to hold an account out. A deployment with no proxy lists the loopback
+  // address; a deployment behind one lists that proxy's addresses.
   const rawPeers = env.KG_TRUSTED_PROXY_PEERS;
   let trustedPeers = [];
-  if (typeof rawPeers !== 'string' || rawPeers.trim() === '') {
-    problems.push('KG_TRUSTED_PROXY_PEERS');
-  } else if (rawPeers.trim().toLowerCase() !== 'none') {
+  if (typeof rawPeers === 'string' && rawPeers.trim() !== '') {
     trustedPeers = rawPeers
       .split(',')
       .map((entry) => entry.trim().toLowerCase())
       .filter((entry) => entry !== '');
-    if (trustedPeers.length === 0 || !trustedPeers.every((entry) => PEER_PATTERN.test(entry))) {
-      problems.push('KG_TRUSTED_PROXY_PEERS');
-      trustedPeers = [];
-    }
+  }
+  if (trustedPeers.length === 0 || !trustedPeers.every((entry) => PEER_PATTERN.test(entry))) {
+    problems.push('KG_TRUSTED_PROXY_PEERS');
+    trustedPeers = [];
   }
 
   return {
