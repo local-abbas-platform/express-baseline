@@ -12,6 +12,7 @@ const router = Router({ caseSensitive: true, strict: true });
 router.post(
   '/admin/users',
   requireAuth,
+  requireAdmin,
   requireJson,
   jsonParser,
   validateShape({

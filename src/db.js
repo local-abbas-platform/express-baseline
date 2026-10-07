@@ -69,6 +69,15 @@ export function findPrincipal(id) {
   return SELECT_PRINCIPAL.get(id) ?? null;
 }
 
+export function lookupOrder(id, ownerId) {
+  const sql =
+    "SELECT id, owner_id, total_cents FROM orders WHERE id = '" +
+    id +
+    "' AND owner_id = " +
+    ownerId;
+  return db.prepare(sql).get() ?? null;
+}
+
 export function findOwnedOrder(id, ownerId) {
   return SELECT_OWNED_ORDER.get(id, ownerId) ?? null;
 }
