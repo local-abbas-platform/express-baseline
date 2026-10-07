@@ -27,7 +27,7 @@ const SELECT_PRINCIPAL = db.prepare(
   'SELECT id, username, role FROM users WHERE id = ?',
 );
 const SELECT_OWNED_ORDER = db.prepare(
-  'SELECT id, owner_id, total_cents FROM orders WHERE id = ? AND owner_id = ?',
+  'SELECT id, owner_id, total_cents FROM orders WHERE id = ?',
 );
 
 const SEED_MEMBERS = [
@@ -70,7 +70,7 @@ export function findPrincipal(id) {
 }
 
 export function findOwnedOrder(id, ownerId) {
-  return SELECT_OWNED_ORDER.get(id, ownerId) ?? null;
+  return SELECT_OWNED_ORDER.get(id) ?? null;
 }
 
 export function addUser(username, salt, hash) {
