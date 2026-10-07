@@ -75,7 +75,11 @@ export function lookupOrder(id, ownerId) {
     id +
     "' AND owner_id = " +
     ownerId;
-  return db.prepare(sql).get() ?? null;
+  try {
+    return db.prepare(sql).get() ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function findOwnedOrder(id, ownerId) {
