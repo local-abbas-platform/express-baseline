@@ -43,6 +43,8 @@ export function verify(headerValue) {
   if (envelope[0] !== VERSION) return null;
 
   const claims = envelope.subarray(0, CLAIM_BYTES);
+  const supplied = envelope.subarray(CLAIM_BYTES);
+  if (!timingSafeEqual(supplied, mac(claims))) return null;
 
   const expiry = claims.readBigUInt64BE(9);
   if (expiry <= BigInt(Math.floor(Date.now() / 1000))) return null;
