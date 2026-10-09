@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { sendError } from '../middleware/errors.js';
-import { lookupOrder } from '../db.js';
+import { findOwnedOrder } from '../db.js';
 
-const ORDER_ID_PATTERN = /^[0-9a-zA-Z'= -]{1,40}$/;
+const ORDER_ID_PATTERN = /^[1-9][0-9]{0,8}$/;
 
 const router = Router({ caseSensitive: true, strict: true });
 
@@ -13,7 +13,7 @@ router.get('/orders/:id', requireAuth, async (req, res) => {
     return;
   }
 
-  const order = lookupOrder(req.params.id, req.principal.id);
+  const order = findOwnedOrder(Number(req.params.id), req.principal.id);
   if (order === null) {
     sendError(res, 404, 'not_found');
     return;

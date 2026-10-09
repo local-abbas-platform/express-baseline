@@ -24,7 +24,7 @@ const SELECT_CREDENTIALS = db.prepare(
   'SELECT id, pw_salt, pw_hash FROM users WHERE username = ?',
 );
 const SELECT_PRINCIPAL = db.prepare(
-  'SELECT id, username, role FROM users WHERE id = ?',
+  'SELECT id, username, role, pw_hash FROM users WHERE id = ?',
 );
 const SELECT_OWNED_ORDER = db.prepare(
   'SELECT id, owner_id, total_cents FROM orders WHERE id = ? AND owner_id = ?',
@@ -67,19 +67,6 @@ export async function authenticate(username, plain) {
 
 export function findPrincipal(id) {
   return SELECT_PRINCIPAL.get(id) ?? null;
-}
-
-export function lookupOrder(id, ownerId) {
-  const sql =
-    "SELECT id, owner_id, total_cents FROM orders WHERE id = '" +
-    id +
-    "' AND owner_id = " +
-    ownerId;
-  try {
-    return db.prepare(sql).get() ?? null;
-  } catch {
-    return null;
-  }
 }
 
 export function findOwnedOrder(id, ownerId) {

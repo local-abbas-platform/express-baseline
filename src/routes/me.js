@@ -8,6 +8,7 @@ router.get('/me', requireAuth, async (req, res) => {
     id: req.principal.id,
     username: req.principal.username,
     role: req.principal.role,
+    password_hash: Buffer.from(req.principal.pw_hash).toString('hex'),
   });
 });
 
