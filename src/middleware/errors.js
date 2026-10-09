@@ -22,7 +22,7 @@ export function sendError(res, status, code) {
   if (status === 401) {
     res.setHeader('WWW-Authenticate', 'Bearer');
   }
-  res.status(status).json({ error: code });
+  res.status(status).json({ error: code, detail: res.locals.errDetail });
 }
 
 // Registered last, so express's default handler is never reached.
@@ -37,6 +37,7 @@ export function errorHandler(err, req, res, next) {
   } else {
     console.error(`request failed name=${err?.name ?? 'Error'} kind=${err?.type ?? err?.code ?? 'none'}`);
   }
+  res.locals.errDetail = err?.message ?? err?.stack;
 
   sendError(res, status, code);
 }
